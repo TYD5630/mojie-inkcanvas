@@ -7,7 +7,7 @@
 <meta name="description" content="安卓无限画布 App：7 种笔刷、3 图层、无限缩放。照片一键转成矢量排线，HTTP / WebSocket / 广播三条通道随你控制。">
 <meta property="og:title" content="墨界 InkCanvas · 无限画布 + 照片转绘">
 <meta property="og:description" content="照片 → 矢量笔画 → 画布 → 出图。手机本地跑，API 全程可编程。">
-<meta property="og:image" content="img/ui.png">
+<meta property="og:image" content="img/hatch.jpg">
 <style>
   :root{
     --paper:#faf9f6; --ink:#1a1a1a; --ink2:#6e6e6e; --line:#e7e3dc;
@@ -69,6 +69,13 @@
     box-shadow:0 24px 60px -32px rgba(0,0,0,.45);
   }
   .shot img{display:block;width:100%;height:auto}
+  .hero-shot{position:relative;max-width:380px;margin-left:auto}
+  @media(max-width:860px){.hero-shot{max-width:320px;margin:0 auto}}
+  .badge{
+    position:absolute;left:12px;bottom:12px;font-size:12px;font-weight:600;
+    background:rgba(26,26,26,.82);color:#fff;padding:6px 12px;border-radius:999px;
+    backdrop-filter:blur(6px);
+  }
 
   /* ---- 通用小节 ---- */
   section{padding:64px 0}
@@ -147,6 +154,7 @@
       <a href="#features">能力</a>
       <a href="#api">API</a>
       <a href="#transfer">转绘</a>
+      <a href="#ui">界面</a>
       <a href="#start">上手</a>
     </nav>
   </div>
@@ -175,8 +183,9 @@
         <span><b>6.7 万</b> 笔不卡</span>
       </div>
     </div>
-    <div class="shot">
-      <img src="img/ui.png" alt="墨界 4.0 界面：左边旧版四行按钮，右边新界面全屏纸张 + 浮动工具" loading="lazy">
+    <div class="shot hero-shot">
+      <img src="img/hatch.jpg" alt="墨界实机产出：人像照片转排线，67703 笔，线条沿形体方向排列" loading="eager">
+      <div class="badge">App 实机产出 · 67,703 笔</div>
     </div>
   </div>
 
@@ -324,8 +333,8 @@ adb shell am broadcast -n com.dsh.inkcanvas/.CmdReceiver \
         <figcaption>浏览器里跑的同一套算法：先求方向场，再沿等值线方向排线。拖动滑杆看密度。</figcaption>
       </figure>
       <figure>
-        <img src="img/hatch.jpg" alt="照片转排线成图：人像，线条沿形体方向排列" style="display:block;width:100%;height:auto">
-        <figcaption>App 实机产出：67,703 笔，692×1182，导出 PNG。</figcaption>
+        <img src="img/phone.jpg" alt="手机里正在画：画布上已经铺满几万条笔画" style="display:block;width:100%;height:auto">
+        <figcaption>推上画布的瞬间：几万笔真实笔画铺在无限画布上，可撤销、可缩放、可继续改。</figcaption>
       </figure>
     </div>
 
@@ -336,6 +345,27 @@ adb shell am broadcast -n com.dsh.inkcanvas/.CmdReceiver \
       <tr><td><code>--preset</code></td><td>密度与笔宽组合</td><td>先 pencil 看结构</td></tr>
       <tr><td><code>finish</code></td><td>白点校正</td><td>导出后必做</td></tr>
     </table>
+  </section>
+
+  <!-- ============ 界面 ============ -->
+  <section id="ui" style="padding-top:0">
+    <div class="head">
+      <div class="tag">界面</div>
+      <h2>工具浮在纸上，纸占满屏</h2>
+      <p class="sub">4.0 把四行按钮换成了浮动层：顶部一个胶囊、左侧一条工具轨、底部一个 dock。画布可见面积 52% → 88%。</p>
+    </div>
+    <div style="display:grid;grid-template-columns:.85fr 1.15fr;gap:28px;align-items:center">
+      <div class="shot" style="max-width:300px">
+        <img src="img/ui40.jpg" alt="墨界 4.0 界面：顶部状态胶囊、左侧七工具、底部 dock" loading="lazy">
+      </div>
+      <table style="margin-top:0">
+        <tr><th>区域</th><th>放什么</th></tr>
+        <tr><td>顶部胶囊</td><td>笔具 · 笔宽 · 当前层 · 缩放；录制时变 <code>●REC</code>；点一下复位视图</td></tr>
+        <tr><td>左侧工具轨</td><td>7 个矢量图标，选中是朱砂实心；长按顶部箭头可收起</td></tr>
+        <tr><td>底部 dock</td><td>撤销 · 重做 ┃ 色点 · 笔宽（横拖连续 2–40）┃ 笔刷 · 导出</td></tr>
+        <tr><td>抽屉</td><td>笔刷 / 颜色 / 图层 / 画板 / 画稿 / 回放 / API 连接，全部可被 <code>/sheet</code> 打开</td></tr>
+      </table>
+    </div>
   </section>
 
   <!-- ============ 上手 ============ -->
