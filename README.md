@@ -89,7 +89,7 @@ curl http://127.0.0.1:8787/openapi.json     # OpenAPI 3，30 个端点，带参�
 
 把 `/openapi.json` 丢给模型，它自己就知道怎么调。可直接粘进 system prompt 的提示词、
 function calling 的瘦身版工具定义（两个工具搞定 30 个端点）、实时通道、排错顺序：
-[docs/AI接入.md](docs/AI接入.md)
+[docs/AI接入.md](docs/AI接入.md)（附可跑的示例脚本 `toolkit/ai_client_demo.py`）
 
 ## 结构
 
