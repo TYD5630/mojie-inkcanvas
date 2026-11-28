@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/paper">
+
+    <com.dsh.inkcanvas.CanvasView
+        android:id="@+id/canvas"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <com.dsh.inkcanvas.ui.Chrome
+        android:id="@+id/chrome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <com.dsh.inkcanvas.ui.SheetLayer
+        android:id="@+id/sheets"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>

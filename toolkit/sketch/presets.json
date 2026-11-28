@@ -1,0 +1,177 @@
+{
+  "_readme": "墨界绘画预设：PRESET=名字 python3 ink_color.py 图.jpg --push",
+  "color_max": {
+    "script": "ink_color.py",
+    "TW": 1300,
+    "gap": [
+      5.0,
+      3.4
+    ],
+    "alpha": [
+      85,
+      150,
+      0.75
+    ],
+    "gamma": "auto",
+    "note": "彩铅单图·最大画布，实测 1300 宽最清晰且不撞 3000 导出上限"
+  },
+  "color_fast": {
+    "script": "ink_color.py",
+    "TW": 520,
+    "gap": [
+      5.0,
+      3.4
+    ],
+    "alpha": [
+      85,
+      150,
+      0.75
+    ],
+    "gamma": "auto",
+    "note": "彩铅预览级，13 秒出图"
+  },
+  "pair_max": {
+    "script": "combo.py",
+    "TW": 1300,
+    "gapx": 280,
+    "note": "双图并排上限 2849x2018、41.8 万笔、约 6 分钟"
+  },
+  "pair_fast": {
+    "script": "combo.py",
+    "TW": 520,
+    "gapx": 280,
+    "note": "双图并排快速版 1389x851、13 秒"
+  },
+  "pencil_beach": {
+    "script": "ink_v16.py",
+    "TW": 430,
+    "note": "铅笔排线+局部点缀色（泳装青 #2E9FB8），适合有鲜艳配饰的照片"
+  },
+  "final_color": {
+    "script": "ink_color.py",
+    "TW": 1300,
+    "gap": [
+      5.0,
+      3.4
+    ],
+    "alpha": [
+      85,
+      150,
+      0.75
+    ],
+    "T_MIN": 0.2,
+    "LUM": 0.82,
+    "EDGE_FADE": 0.035,
+    "trim_top": 0.055,
+    "finish": [
+      0.965,
+      1.035
+    ],
+    "note": "综合版：白点校正+去黑边黑点+ETF 线+YuNet 脸，交付前跑 finish.py"
+  },
+  "pair_final": {
+    "script": "combo.py",
+    "TW": 1300,
+    "gapx": 280,
+    "finish": [
+      0.965,
+      1.035
+    ],
+    "note": "两张并排综合版，A 图顶部裁 5.5%"
+  },
+  "solid_max": {
+    "script": "ink_color.py",
+    "TW": 1300,
+    "gap": [
+      3.6,
+      0
+    ],
+    "alpha": [
+      90,
+      160,
+      0.85
+    ],
+    "T_MIN": 0.03,
+    "WHITE_SKIP": 0.995,
+    "HATCH_W": 6.4,
+    "JITTER": 0,
+    "CHROMA": 1.6,
+    "ANGJ": 6,
+    "BS": 10,
+    "STEP": 10,
+    "finish": [
+      0.965,
+      1.035
+    ],
+    "note": "满密度：间隙≈线宽、块不重叠、色场平滑；实测主体内纸白残留 0.98%（常规版 12%）"
+  },
+  "fill_base": {
+    "script": "fill_draw.py",
+    "TW": 1000,
+    "gap": [
+      5.0,
+      1.6
+    ],
+    "alpha": [
+      25,
+      95,
+      0.85
+    ],
+    "HATCH_W": 2.2,
+    "T_MIN": 0.1,
+    "CHROMA": 1.0,
+    "JITTER": 0.8,
+    "NOWIRE": 1,
+    "BS": 10,
+    "STEP": 10,
+    "note": "底图填充模式（App 3.4+ /fill）：底图 0.22+0.78*原片，排线只做纹理；主体内纸白残留 5.9% 且全在高光"
+  },
+  "fill_mid": {
+    "script": "fill_draw.py",
+    "TW": 1000,
+    "BASE_MIN": 0.28,
+    "gap": [
+      4.4,
+      1.6
+    ],
+    "alpha": [
+      40,
+      150,
+      0.85
+    ],
+    "HATCH_W": 2.4,
+    "T_MIN": 0.08,
+    "JITTER": 0.7,
+    "NOWIRE": 1,
+    "UNDER": 1,
+    "BS": 10,
+    "STEP": 10,
+    "finish": [
+      0.965,
+      1.02
+    ],
+    "note": "中间版：底图 0.28+0.72×原片（保留暗部），排线用块原色、暗部自动减淡，关线条层；纸白 5.8%（全在高光）"
+  },
+  "faithful": {
+    "script": "fill_draw.py",
+    "TW": 1300,
+    "BASE_MIN": 0.0,
+    "gap": [
+      5.2,
+      1.6
+    ],
+    "alpha": [
+      10,
+      40,
+      0.85
+    ],
+    "HATCH_W": 2.0,
+    "T_MIN": 0.1,
+    "JITTER": 0.4,
+    "NOWIRE": 1,
+    "UNDER": 1,
+    "BS": 10,
+    "STEP": 10,
+    "note": "最还原：底图=原片不漂白，排线只留极淡纹理；实测 ΔE00 中位 2.2（墨 3.8/肤 3.7/发 7.1），彩度比 0.96，明度比 1.00"
+  }
+}

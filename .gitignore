@@ -1,0 +1,11 @@
+# 模型权重不进仓库（95MB，自行下载）
+toolkit/models/*.onnx
+# Python
+__pycache__/
+*.pyc
+# 构建产物
+*.class
+*.apk.idsig
+android/build/
+# 系统
+.DS_Store
