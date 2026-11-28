@@ -81,7 +81,8 @@ adb shell am broadcast -n com.dsh.inkcanvas/.CmdReceiver \
 android/    App 源码（AndroidManifest.xml + res/ + src/）—— aapt2 → javac → d8 → apksigner 四步构建
 dist/       编译好的 APK
 toolkit/    mojie.py 命令行 + sketch/ 渲染脚本 + samples/ 测试图
-docs/       知识库 / UI 设计说明 / 转绘经验 / 美术摄影 / 色差报告
+docs/       知识库 / UI 设计说明 / 转绘经验 / 美术摄影 / 色差报告 / 开源与二次开发
+LICENSE     MIT
 ```
 
 ## 三条硬规则
@@ -90,6 +91,12 @@ docs/       知识库 / UI 设计说明 / 转绘经验 / 美术摄影 / 色差�
 2. **大任务推完立刻导出**：App 在十万笔级别会被系统回收，`/sdcard/Pictures/InkCanvas` 会被清空。
 3. **`/clear` 只清当前层**：要清干净得逐层 `layer?i=N` + `clear`。
 
-## License
+## 开源与二次开发
 
-代码可自由使用；`docs/` 下的经验文档与样张保留署名。模型权重版权归各自作者（Depth Anything V2 / YuNet）。
+- **代码**（`android/` `toolkit/` `dist/`）：[MIT](LICENSE) —— 可商用、可改、可闭源分发，保留版权声明即可
+- **文档**（`docs/`）：CC BY 4.0 —— 可转载改编，需署名
+- **模型权重**：不在仓库内，Depth Anything V2 为 Apache-2.0、YuNet 为 MIT，商用前自行确认上游许可
+- **二次开发**：[docs/开源与二次开发.md](docs/开源与二次开发.md) —— 四个扩展点（加端点 / 加抽屉 / 加笔刷 / 加脚本）、换皮肤、五个必踩的坑
+- **提交**：[CONTRIBUTING.md](CONTRIBUTING.md)
+
+改界面只需要动 `android/src/com/dsh/inkcanvas/ui/Tokens.java` 里的两行（`accent()` / `panel()`）。
