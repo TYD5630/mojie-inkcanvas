@@ -73,7 +73,23 @@ adb shell am broadcast -n com.dsh.inkcanvas/.CmdReceiver \
   -a com.dsh.inkcanvas.CMD --es cmd sheet --es name menu
 ```
 
-完整端点见 [docs/墨界知识库.md](docs/墨界知识库.md)。
+完整端点见 [docs/墨界知识库.md](docs/墨界知识库.md)，机器可读版直接抓：
+
+```bash
+curl http://127.0.0.1:8787/openapi.json     # OpenAPI 3，30 个端点，带参数取值范围
+```
+
+## 让 AI 直接连上
+
+没有 SDK —— 它就是一台本地 HTTP 服务，任何会发请求的模型都能画：
+
+- **同机**：`http://127.0.0.1:8787`，什么都不用配
+- **同 WiFi**：打开「局域网访问」，自动生成令牌，`http://<手机IP>:8787?token=xxx`
+- **公网**：`cloudflared tunnel --url http://127.0.0.1:8787`，把 https 地址给云端 LLM
+
+把 `/openapi.json` 丢给模型，它自己就知道怎么调。可直接粘进 system prompt 的提示词、
+function calling 的瘦身版工具定义（两个工具搞定 30 个端点）、实时通道、排错顺序：
+[docs/AI接入.md](docs/AI接入.md)
 
 ## 结构
 

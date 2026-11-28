@@ -1,7 +1,7 @@
 # 墨界 InkCanvas 4.0 · 界面设计说明
 
 日期：2026-11-28　包名 `com.dsh.inkcanvas`　版本 `versionCode 29 / versionName 4.0`
-APK：`安装包/InkCanvas_4.0_UI.apk`（148K，md5 `005ac32ab0c3a46eaaf10571858b4e6b`）
+APK：`安装包/InkCanvas_4.0_UI.apk`（148K，md5 `4ee866dbc8feed915d40414ef522efd7`）
 
 ## 一、这一版改了什么
 
