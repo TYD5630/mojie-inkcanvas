@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>墨界 InkCanvas · 手机上的无限画布 + 照片转绘</title>
+<meta name="description" content="安卓无限画布 App：7 种笔刷、3 图层、无限缩放。照片一键转成矢量排线，HTTP / WebSocket / 广播三条通道随你控制。">
+<meta property="og:title" content="墨界 InkCanvas · 无限画布 + 照片转绘">
+<meta property="og:description" content="照片 → 矢量笔画 → 画布 → 出图。手机本地跑，API 全程可编程。">
+<meta property="og:image" content="img/ui.png">
+<style>
+  :root{
+    --paper:#faf9f6; --ink:#1a1a1a; --ink2:#6e6e6e; --line:#e7e3dc;
+    --accent:#b8453a; --accent-soft:#f4e6e3; --card:#fff;
+    --code:#1b1d20; --code-fg:#e8e6e1;
+    --r:18px; --mw:1080px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.7; -webkit-font-smoothing:antialiased;
+  }
+  /* 纸纹格线 */
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:linear-gradient(#0000000a 1px,transparent 1px),linear-gradient(90deg,#0000000a 1px,transparent 1px);
+    background-size:28px 28px;
+  }
+  .wrap{position:relative;z-index:1;max-width:var(--mw);margin:0 auto;padding:0 20px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---- 顶栏 ---- */
+  header{
+    position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);
+    background:rgba(250,249,246,.86);border-bottom:1px solid var(--line);
+  }
+  .bar{display:flex;align-items:center;gap:14px;height:58px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.02em}
+  .seal{
+    width:26px;height:26px;border-radius:8px;background:var(--accent);
+    display:grid;place-items:center;color:#fff;font-size:14px;font-weight:700;
+  }
+  .bar nav{margin-left:auto;display:flex;gap:18px;font-size:14px;color:var(--ink2)}
+  .bar nav a{color:var(--ink2)}
+  @media(max-width:640px){.bar nav{display:none}}
+
+  /* ---- 首屏 ---- */
+  .hero{padding:56px 0 40px;display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:center}
+  @media(max-width:860px){.hero{grid-template-columns:1fr;gap:28px;padding:36px 0 24px}}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--accent);
+    background:var(--accent-soft);border-radius:999px;padding:5px 12px;margin-bottom:18px}
+  h1{font-size:clamp(30px,6vw,52px);line-height:1.15;margin:0 0 16px;letter-spacing:-.01em}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lead{font-size:clamp(15px,2.4vw,18px);color:var(--ink2);margin:0 0 26px;max-width:34em}
+  .cta{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:14px;
+    font-weight:600;font-size:15px;border:1px solid transparent;transition:.18s}
+  .btn:hover{transform:translateY(-1px);text-decoration:none}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 8px 22px -10px rgba(184,69,58,.7)}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+  .meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;font-size:13px;color:var(--ink2)}
+  .meta b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+  .shot{
+    border-radius:var(--r);overflow:hidden;background:#fff;border:1px solid var(--line);
+    box-shadow:0 24px 60px -32px rgba(0,0,0,.45);
+  }
+  .shot img{display:block;width:100%;height:auto}
+
+  /* ---- 通用小节 ---- */
+  section{padding:64px 0}
+  @media(max-width:640px){section{padding:44px 0}}
+  .head{max-width:44em;margin-bottom:34px}
+  h2{font-size:clamp(22px,3.6vw,32px);margin:0 0 10px;letter-spacing:-.01em}
+  .sub{color:var(--ink2);margin:0;font-size:15px}
+  .tag{font-size:12px;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:8px}
+
+  /* ---- 特性卡 ---- */
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:860px){.grid3{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.grid3{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;transition:.2s}
+  .card:hover{box-shadow:0 16px 40px -28px rgba(0,0,0,.4);transform:translateY(-2px)}
+  .card h3{margin:0 0 6px;font-size:16px}
+  .card p{margin:0;color:var(--ink2);font-size:14px}
+  .ico{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);
+    display:grid;place-items:center;margin-bottom:12px;font-size:16px}
+
+  /* ---- API 区 ---- */
+  .api{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .api-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:36px;align-items:start}
+  @media(max-width:900px){.api-grid{grid-template-columns:1fr;gap:22px}}
+  pre{
+    background:var(--code);color:var(--code-fg);border-radius:var(--r);padding:18px 18px;
+    overflow-x:auto;font-size:13px;line-height:1.65;margin:0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  pre .c{color:#7f8a96}
+  pre .k{color:#e0a05f}
+  pre .s{color:#9dc27f}
+  pre .u{color:#8ab4f8}
+  .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .tab{font-size:13px;padding:7px 14px;border-radius:10px;border:1px solid var(--line);
+    background:#fff;color:var(--ink2);cursor:pointer;font-family:inherit}
+  .tab[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .chan{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+  .chan .row{display:flex;gap:12px;align-items:flex-start;font-size:14px;color:var(--ink2)}
+  .chan .pill{flex:0 0 auto;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;
+    background:var(--accent-soft);color:var(--accent)}
+
+  /* ---- 转绘区 ---- */
+  .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0 8px}
+  @media(max-width:720px){.flow{grid-template-columns:1fr}}
+  .step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .step .n{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.08em}
+  .step h4{margin:6px 0 4px;font-size:15px}
+  .step p{margin:0;font-size:13px;color:var(--ink2)}
+  .demo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px;align-items:start}
+  @media(max-width:720px){.demo{grid-template-columns:1fr}}
+  .demo figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .demo figcaption{padding:10px 14px;font-size:12.5px;color:var(--ink2);border-top:1px solid var(--line)}
+  #cv{display:block;width:100%;height:auto;background:#faf9f6}
+  .controls{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink2);align-items:center}
+  .controls input[type=range]{width:130px;accent-color:var(--accent)}
+
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:16px;background:#fff;
+    border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}
+  th{font-size:12.5px;color:var(--ink2);font-weight:600;background:#fcfbf9}
+  tr:last-child td{border-bottom:0}
+  td code{background:#f4f1ec;padding:1px 6px;border-radius:6px;font-size:12.5px}
+
+  footer{border-top:1px solid var(--line);padding:34px 0 54px;color:var(--ink2);font-size:13.5px}
+  footer .row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+  footer a{color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <div class="logo"><span class="seal">墨</span> 墨界 InkCanvas</div>
+    <nav>
+      <a href="#features">能力</a>
+      <a href="#api">API</a>
+      <a href="#transfer">转绘</a>
+      <a href="#start">上手</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ 首屏 ============ -->
+  <div class="hero">
+    <div>
+      <span class="eyebrow">Android 21+ · 零依赖 · MIT</span>
+      <h1>照片扔进去，<br><em>笔画</em>画出来。</h1>
+      <p class="lead">
+        墨界是一台手机里的无限画布。它不只给你笔刷 —— 还能把一张照片算成几万条矢量笔画，
+        一毫米一毫米画进画布，再把结果导成图。每一步都能用 HTTP 调。
+      </p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/TYD5630/mojie-inkcanvas/raw/master/dist/InkCanvas_4.0_UI.apk">下载 APK · 148K</a>
+        <a class="btn btn-ghost" href="https://github.com/TYD5630/mojie-inkcanvas">看源码 →</a>
+      </div>
+      <div class="meta">
+        <span><b>7</b> 种笔刷</span>
+        <span><b>3</b> 图层</span>
+        <span><b>24×</b> 缩放上限</span>
+        <span><b>20+</b> HTTP 端点</span>
+        <span><b>6.7 万</b> 笔不卡</span>
+      </div>
+    </div>
+    <div class="shot">
+      <img src="img/ui.png" alt="墨界 4.0 界面：左边旧版四行按钮，右边新界面全屏纸张 + 浮动工具" loading="lazy">
+    </div>
+  </div>
+
+  <!-- ============ 能力 ============ -->
+  <section id="features">
+    <div class="head">
+      <div class="tag">它能做什么</div>
+      <h2>一块画布，三种身份</h2>
+      <p class="sub">手绘工具、渲染后端、可编程的画布服务 —— 同一份代码。</p>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <div class="ico">✎</div>
+        <h3>能真的画</h3>
+        <p>无限画布、双指缩放平移、7 种笔刷（硬/软/霓虹/铅笔/马克/水彩/喷枪）、3 层独立撤销、四向对称、4 种纸张。</p>
+      </div>
+      <div class="card">
+        <div class="ico">◈</div>
+        <h3>能当渲染后端</h3>
+        <p>接受任意来源的笔画指令。Python 脚本、你的网页、另一台设备，都能往里画。</p>
+      </div>
+      <div class="card">
+        <div class="ico">⌘</div>
+        <h3>能编程控制</h3>
+        <p>20+ 个 HTTP 端点、WebSocket 实时推送、广播通道。状态随时可读，动作随时可发。</p>
+      </div>
+      <div class="card">
+        <div class="ico">◐</div>
+        <h3>照片转排线</h3>
+        <p>亮度结构张量测方向 → 分块排线 → 批量推笔画。可选单目深度驱动，让线贴着形体走。</p>
+      </div>
+      <div class="card">
+        <div class="ico">⤓</div>
+        <h3>导出与存档</h3>
+        <p>PNG 进相册；画稿可命名存档、缩略图列表点开；笔画可录制、原速回放。</p>
+      </div>
+      <div class="card">
+        <div class="ico">⌂</div>
+        <h3>局域网可连</h3>
+        <p>默认只监听本机。开「局域网访问」后同 WiFi 设备可连，自动生成令牌，端口可改可避让。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ API ============ -->
+  <section id="api" class="api">
+    <div class="wrap" style="padding:0">
+      <div class="head">
+        <div class="tag">API 优先</div>
+        <h2>画布是一台服务器</h2>
+        <p class="sub">App 启动即在 <code>127.0.0.1:8787</code> 监听。没有 SDK，没有鉴权流程 —— curl 就能画。</p>
+      </div>
+
+      <div class="api-grid">
+        <div>
+          <div class="tabs" role="tablist">
+            <button class="tab" role="tab" aria-selected="true" data-k="http">HTTP</button>
+            <button class="tab" role="tab" aria-selected="false" data-k="ws">WebSocket</button>
+            <button class="tab" role="tab" aria-selected="false" data-k="bc">广播</button>
+            <button class="tab" role="tab" aria-selected="false" data-k="web">网页</button>
+          </div>
+<pre id="code-http"><span class="c"># 读状态：工具 / 纸张 / 图层 / 缩放 全在里面</span>
+curl 127.0.0.1:8787/state
+
+<span class="c"># 画一条折线</span>
+curl <span class="s">"127.0.0.1:8787/stroke?pts=10,10;100,80;200,40"</span>
+
+<span class="c"># 换颜色 / 笔宽 / 笔刷 / 对称</span>
+curl <span class="s">"127.0.0.1:8787/color?c=E53935"</span>
+curl <span class="s">"127.0.0.1:8787/width?w=6"</span>
+curl <span class="s">"127.0.0.1:8787/brush?b=pencil"</span>
+
+<span class="c"># 打开抽屉、换纸、导出</span>
+curl <span class="s">"127.0.0.1:8787/sheet?name=color"</span>
+curl <span class="s">"127.0.0.1:8787/paper?p=3"</span>
+curl 127.0.0.1:8787/export</pre>
+<pre id="code-ws" hidden><span class="c"># 连上先收当前状态，之后每次改动主动推</span>
+<span class="k">new</span> WebSocket(<span class="s">'ws://192.168.1.11:8787/ws'</span>).onmessage = e =&gt; {
+  <span class="k">const</span> m = JSON.parse(e.data);
+  <span class="c">// {"type":"hello"}  {"type":"state"}  {"type":"result"}</span>
+  console.log(m.type, m.state &amp;&amp; m.state.strokes);
+};
+
+<span class="c">// 同一条连接也能下命令</span>
+ws.send(JSON.stringify({path:<span class="s">"/line?x1=0&amp;y1=0&amp;x2=200&amp;y2=100"</span>}));</pre>
+<pre id="code-bc" hidden><span class="c"># 广播通道：不需要开端口，adb 即可</span>
+<span class="c"># 注意 targetSdk 34 必须带 -n，否则隐式广播会被丢弃</span>
+adb shell am broadcast -n com.dsh.inkcanvas/.CmdReceiver \
+  -a com.dsh.inkcanvas.CMD --es cmd sheet --es name menu
+
+adb shell am broadcast -n com.dsh.inkcanvas/.CmdReceiver \
+  -a com.dsh.inkcanvas.CMD --es cmd clear</pre>
+<pre id="code-web" hidden><span class="c">// 任何网页都能直接调（已带 CORS + OPTIONS 预检）</span>
+<span class="k">await</span> fetch(<span class="s">'http://192.168.1.11:8787/line?x1=0&amp;y1=0&amp;x2=400&amp;y2=300'</span>);
+
+<span class="c">// 开外网访问时会自动生成令牌，之后要带上</span>
+<span class="k">await</span> fetch(<span class="s">'http://192.168.1.11:8787/state?token=abc123'</span>);</pre>
+        </div>
+
+        <div>
+          <div class="chan">
+            <div class="row"><span class="pill">读</span><span><b>状态真值</b>：<code>/state</code> 返回 18 个字段 —— 工具、纸张、网格、笔刷、对称、透明度、当前层、当前抽屉、可撤销/可重做、缩放…… 截图不可信，读它。</span></div>
+            <div class="row"><span class="pill">写</span><span><b>一切可写</b>：笔画、直线、矩形、椭圆、文字、排线、图层、纸张、视图、导出、存档、清空、撤销。</span></div>
+            <div class="row"><span class="pill">推</span><span><b>不用轮询</b>：<code>/ws</code> 连上就推当前状态，之后每次改动主动推 deltas（约 0.7s 内）。</span></div>
+            <div class="row"><span class="pill">连</span><span><b>三条通道</b>：HTTP 短连接、WebSocket 长连接、adb 广播。脚本、网页、命令行各取所需。</span></div>
+            <div class="row"><span class="pill">控</span><span><b>默认安全</b>：只监听 <code>127.0.0.1</code>；开局域网时自动上令牌；端口可改、被占用自动避让。</span></div>
+          </div>
+
+          <table>
+            <tr><th>端点</th><th>作用</th></tr>
+            <tr><td><code>/state</code></td><td>18 字段状态真值</td></tr>
+            <tr><td><code>/stroke</code> <code>/line</code> <code>/shape</code></td><td>画</td></tr>
+            <tr><td><code>/text</code> <code>/hatch</code></td><td>写字 / 矩形内排线</td></tr>
+            <tr><td><code>/sheet</code> <code>/paper</code> <code>/grid</code></td><td>操作界面</td></tr>
+            <tr><td><code>/ws</code> <code>/conn</code></td><td>实时推送 / 连接统计</td></tr>
+            <tr><td><code>/export</code> <code>/save</code></td><td>出图进相册 / 存画稿</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 转绘 ============ -->
+  <section id="transfer">
+    <div class="head">
+      <div class="tag">转绘能力</div>
+      <h2>从像素到笔画，全程矢量</h2>
+      <p class="sub">不是滤镜，是真的往画布上落笔 —— 所以每一笔都能撤销、能重放、能换笔刷重画。</p>
+    </div>
+
+    <div class="flow">
+      <div class="step"><div class="n">01</div><h4>测方向</h4><p>亮度结构张量求出主导纹理方向；可选单目深度，用等深线让线绕着脸的体积走。</p></div>
+      <div class="step"><div class="n">02</div><h4>分块排线</h4><p>按亮度决定密度与笔宽，逐块生成短笔画，暗部加密、亮部留白。</p></div>
+      <div class="step"><div class="n">03</div><h4>推上画布</h4><p>分桶批量 <code>/stroke</code> 推送，几万笔一次画完，再 <code>/export</code> 出图。</p></div>
+    </div>
+
+    <div class="demo">
+      <figure>
+        <canvas id="cv" width="520" height="380"></canvas>
+        <div class="controls">
+          <label>密度 <input id="dense" type="range" min="8" max="26" value="15"></label>
+          <label>笔宽 <input id="w" type="range" min="1" max="4" value="2"></label>
+          <span id="cnt" style="margin-left:auto"></span>
+        </div>
+        <figcaption>浏览器里跑的同一套算法：先求方向场，再沿等值线方向排线。拖动滑杆看密度。</figcaption>
+      </figure>
+      <figure>
+        <img src="img/hatch.jpg" alt="照片转排线成图：人像，线条沿形体方向排列" style="display:block;width:100%;height:auto">
+        <figcaption>App 实机产出：67,703 笔，692×1182，导出 PNG。</figcaption>
+      </figure>
+    </div>
+
+    <table>
+      <tr><th>参数</th><th>作用</th><th>建议</th></tr>
+      <tr><td><code>--tw</code></td><td>目标宽度（px）</td><td>600 快 / 900 细 / 1200 慢</td></tr>
+      <tr><td><code>--depth</code></td><td>用深度场定方向</td><td>人像、静物打开</td></tr>
+      <tr><td><code>--preset</code></td><td>密度与笔宽组合</td><td>先 pencil 看结构</td></tr>
+      <tr><td><code>finish</code></td><td>白点校正</td><td>导出后必做</td></tr>
+    </table>
+  </section>
+
+  <!-- ============ 上手 ============ -->
+  <section id="start">
+    <div class="head">
+      <div class="tag">30 秒上手</div>
+      <h2>装完就能画</h2>
+    </div>
+<pre><span class="c"># 1. 装 App（148K，无依赖）</span>
+adb install -r -t InkCanvas_4.0_UI.apk
+
+<span class="c"># 2. 装工具链</span>
+bash install.sh &amp;&amp; python3 mojie.py doctor
+
+<span class="c"># 3. 照片 → 排线 → 画布 → 出图</span>
+python3 mojie.py draw 照片.jpg --tw 900 --depth --push
+python3 mojie.py finish /sdcard/Pictures/InkCanvas/最新.png 成品.png</pre>
+    <p class="sub" style="margin-top:18px">
+      完整命令与端点见 <a href="https://github.com/TYD5630/mojie-inkcanvas/blob/master/docs/墨界知识库.md">知识库</a>，
+      想改界面看 <a href="https://github.com/TYD5630/mojie-inkcanvas/blob/master/docs/开源与二次开发.md">二次开发</a>。
+    </p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <span><b>墨界 InkCanvas</b></span>
+    <span>代码 MIT</span>
+    <span>文档 CC BY 4.0</span>
+    <span style="margin-left:auto"><a href="https://github.com/TYD5630/mojie-inkcanvas">GitHub</a></span>
+  </div>
+</footer>
+
+<script>
+/* ---------- 代码页签 ---------- */
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){
+    document.querySelectorAll('.tab').forEach(function(x){ x.setAttribute('aria-selected','false'); });
+    t.setAttribute('aria-selected','true');
+    ['http','ws','bc','web'].forEach(function(k){
+      document.getElementById('code-'+k).hidden = (k !== t.dataset.k);
+    });
+  });
+});
+
+/* ---------- 排线演示：结构张量 + 方向场 + 排线 ---------- */
+(function(){
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var denseEl = document.getElementById('dense'), wEl = document.getElementById('w'), cntEl = document.getElementById('cnt');
+  var W = cv.width, H = cv.height;
+
+  /* 1. 造一张“照片”：明亮的球体 + 暗背景 + 一点噪声，够看出明暗与体积 */
+  var base = document.createElement('canvas'); base.width = W; base.height = H;
+  var bx = base.getContext('2d');
+  var g = bx.createRadialGradient(W*0.42, H*0.36, 10, W*0.5, H*0.5, W*0.55);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.42, '#b9b2aa');
+  g.addColorStop(0.62, '#5a544e'); g.addColorStop(1, '#141210');
+  bx.fillStyle = g; bx.fillRect(0, 0, W, H);
+  /* 一条“头发”暗带，制造方向变化 */
+  bx.fillStyle = 'rgba(20,18,16,.85)';
+  bx.beginPath(); bx.moveTo(0, H*0.30);
+  for (var t = 0; t <= 1; t += 0.04) bx.lineTo(W*t, H*0.30 + Math.sin(t*7)*18);
+  bx.lineTo(W, H*0.44); bx.lineTo(0, H*0.44); bx.closePath(); bx.fill();
+
+  /* 2. 取亮度 + 3x3 高斯模糊 */
+  var img = bx.getImageData(0, 0, W, H).data;
+  var lum = new Float32Array(W*H);
+  for (var i = 0, p = 0; i < lum.length; i++, p += 4)
+    lum[i] = (0.299*img[p] + 0.587*img[p+1] + 0.114*img[p+2]) / 255;
+
+  var blur = new Float32Array(W*H);
+  var k = [1,2,1,2,4,2,1,2,1], ksum = 16;
+  for (var y = 1; y < H-1; y++) for (var x = 1; x < W-1; x++) {
+    var s = 0, n = 0;
+    for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++)
+      s += lum[(y+dy)*W + (x+dx)] * k[n++];
+    blur[y*W + x] = s / ksum;
+  }
+
+  /* 3. 结构张量：求主导方向（O(1) 每像素） */
+  function render(){
+    var step = +denseEl.value, lw = +wEl.value;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#faf9f6'; ctx.fillRect(0, 0, W, H);
+    ctx.lineCap = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = '#1a1a1a';
+    var strokes = 0, len = step * 0.62;
+
+    for (var yy = step; yy < H - step; yy += step) {
+      for (var xx = step; xx < W - step; xx += step) {
+        var i0 = yy*W + xx;
+        var gx = (blur[i0+1] - blur[i0-1]) * 0.5;
+        var gy = (blur[i0+W] - blur[i0-W]) * 0.5;
+        var mag = Math.hypot(gx, gy);
+        if (mag < 0.012) continue;                 /* 平坦区留白 */
+        var dark = 1 - blur[i0];                   /* 越暗越密 */
+        if (dark < 0.10) continue;
+        /* 方向 = 等值线方向（垂直于梯度） */
+        var ang = Math.atan2(gy, gx) + Math.PI/2;
+        /* 抖动，接近手绘 */
+        ang += (Math.sin(xx*0.7 + yy*0.3) * 0.06);
+        var l = len * (0.55 + dark * 0.9);
+        var cx1 = xx - Math.cos(ang) * l, cy1 = yy - Math.sin(ang) * l;
+        var cx2 = xx + Math.cos(ang) * l, cy2 = yy + Math.sin(ang) * l;
+        ctx.globalAlpha = 0.28 + dark * 0.62;
+        ctx.beginPath(); ctx.moveTo(cx1, cy1); ctx.lineTo(cx2, cy2); ctx.stroke();
+        strokes++;
+      }
+    }
+    ctx.globalAlpha = 1;
+    cntEl.textContent = strokes.toLocaleString() + ' 笔';
+  }
+
+  var raf;
+  function schedule(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(render); }
+  denseEl.addEventListener('input', schedule);
+  wEl.addEventListener('input', schedule);
+  render();
+})();
+</script>
+</body>
+</html>
